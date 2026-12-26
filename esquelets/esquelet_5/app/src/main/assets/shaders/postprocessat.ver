@@ -1,0 +1,17 @@
+#version 300 es
+
+// Atribut 0: Posicio ja en coordenades de retall (NDC), de -1 a 1
+layout(location = 0) in vec2 aPosition;
+// Atribut 1: Coordenada de textura sobre la imatge de l'escena
+layout(location = 1) in vec2 aTexCoord;
+
+out vec2 vTexCoord;
+
+void main() {
+    vTexCoord = aTexCoord;
+
+    // Cap matriu: el quad ja cobreix exactament el cub NDC. Z = 0 (qualsevol
+    // valor dins de [-1, 1] serviria, la prova de profunditat esta apagada) i
+    // W = 1 perque la divisio de perspectiva no el toqui.
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+}

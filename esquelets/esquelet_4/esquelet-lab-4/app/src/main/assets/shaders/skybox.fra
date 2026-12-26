@@ -1,0 +1,30 @@
+#version 300 es
+
+precision mediump float;
+
+in vec3 vDireccio;
+
+out vec4 fragColor;
+
+// TODO (7/14b): fragment shader del cel.
+//
+//   Es el shader mes curt de tot el projecte: declara el sampler i mostreja.
+//
+//   a) Declara el uniform del cubemap. El tipus NO es sampler2D: es
+//      samplerCube. El nom l'has de fer coincidir amb el que busca
+//      Skybox.inicialitza().
+//
+//   b) Mostreja'l amb la direccio interpolada i escriu el resultat.
+//
+//      texture() amb un samplerCube accepta una direccio de TRES components en
+//      lloc d'un (u, v). OpenGL mira quina component te el valor absolut mes
+//      gran per decidir quina de les sis cares toca, i amb les altres dues
+//      calcula la posicio dins d'aquella cara.
+//
+//      No cal normalitzar la direccio: nomes importa cap on apunta, i el
+//      mostreig d'un cubemap es invariant a l'escala del vector.
+
+void main() {
+    // PROVISIONAL: substitueix-ho al TODO (7/14b).
+    fragColor = vec4(0.0, 0.0, 0.0, 1.0);
+}

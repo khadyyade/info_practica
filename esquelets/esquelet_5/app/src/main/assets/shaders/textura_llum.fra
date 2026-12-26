@@ -1,0 +1,113 @@
+#version 300 es
+
+precision mediump float;
+
+// Ha de coincidir amb Illuminacio.MAX_LLUMS_PUNTUALS. Un array d'un shader ha
+// de tenir mida constant de compilacio: GLSL no admet mides variables.
+const int MAX_LLUMS_PUNTUALS = 4;
+
+struct LlumPuntual {
+    vec3 posicio;
+    vec3 color;
+    float intensitat;
+    float atenuacioLineal;
+    float atenuacioQuadratica;
+};
+
+// Entrades interpolades del Vertex Shader
+in vec2 vTexCoord;
+in vec3 vNormalMon;
+in vec3 vPosicioMon;
+
+uniform sampler2D uTextura;
+
+// Llum ambient: aproximacio barata de la llum que rebota per l'escena. Sense
+// ella, tot el que no mira cap a una llum queda absolutament negre.
+uniform vec3 uLlumAmbient;
+
+// Llum direccional (el "sol"): nomes direccio, sense posicio ni atenuacio.
+uniform vec3 uDireccioDireccional;
+uniform vec3 uColorDireccional;
+uniform float uIntensitatDireccional;
+
+// Llums puntuals: si tenen posicio i si s'atenuen amb la distancia.
+uniform LlumPuntual uLlumsPuntuals[MAX_LLUMS_PUNTUALS];
+uniform int uNombreLlumsPuntuals;
+
+// On es l'observador. El reflex especular depen del punt de vista: per aixo
+// una taca brillant es mou quan mous la camera, i el difus no.
+uniform vec3 uPosicioCamera;
+
+// Exponent especular del material: gran = reflex petit i dur, petit = ampli i tou.
+uniform float uBrillantor;
+
+out vec4 fragColor;
+
+/**
+ * Model de Blinn-Phong per a una llum.
+ *
+ * capALaLlum ha de ser un vector unitari que va DEL FRAGMENT CAP A la llum.
+ */
+vec3 contribucio(vec3 capALaLlum, vec3 colorLlum, float intensitat,
+                 vec3 normal, vec3 capALaCamera) {
+
+    // Component difus: depen nomes de l'angle entre la normal i la llum. El
+    // max() amb 0 descarta les cares que miren cap a l'altra banda; sense ell
+    // el producte escalar negatiu restaria llum.
+    float difus = max(dot(normal, capALaLlum), 0.0);
+
+    // Component especular: Blinn-Phong fa servir el vector "mig" entre la llum
+    // i la camera en lloc del reflectit, que es mes barat i gairebe igual.
+    vec3 mig = normalize(capALaLlum + capALaCamera);
+    float especular = pow(max(dot(normal, mig), 0.0), uBrillantor);
+
+    // Sense aquesta linia apareixerien brillantors a la cara fosca dels
+    // objectes, perque el terme especular no sap res de l'orientacio.
+    especular *= step(0.0001, difus);
+
+    return colorLlum * intensitat * (difus + especular * 0.35);
+}
+
+void main() {
+    // La normal arriba interpolada entre vertexs i, per tant, ja no es unitaria:
+    // cal tornar-la a normalitzar o la intensitat sortira desigual.
+    vec3 normal = normalize(vNormalMon);
+    vec3 capALaCamera = normalize(uPosicioCamera - vPosicioMon);
+
+    vec3 llum = uLlumAmbient;
+
+    // Direccional. El uniform diu cap on VIATGEN els raigs, i el calcul
+    // necessita el vector contrari: del fragment cap a la llum.
+    llum += contribucio(normalize(-uDireccioDireccional),
+                        uColorDireccional, uIntensitatDireccional,
+                        normal, capALaCamera);
+
+    // Puntuals. El bucle va fins a la constant i surt abans si cal: alguns
+    // compiladors antics no accepten limits variables en un for.
+    for (int i = 0; i < MAX_LLUMS_PUNTUALS; i++) {
+        if (i >= uNombreLlumsPuntuals) {
+            break;
+        }
+
+        vec3 capALaLlum = uLlumsPuntuals[i].posicio - vPosicioMon;
+        float distancia = length(capALaLlum);
+
+        // El max() evita dividir per zero si un fragment cau exactament sobre
+        // la llum.
+        capALaLlum /= max(distancia, 0.0001);
+
+        float atenuacio = 1.0 / (1.0
+                + uLlumsPuntuals[i].atenuacioLineal * distancia
+                + uLlumsPuntuals[i].atenuacioQuadratica * distancia * distancia);
+
+        llum += contribucio(capALaLlum,
+                            uLlumsPuntuals[i].color, uLlumsPuntuals[i].intensitat,
+                            normal, capALaCamera) * atenuacio;
+    }
+
+    vec4 base = texture(uTextura, vTexCoord);
+
+    // La llum MULTIPLICA el color de la textura: una superficie vermella sota
+    // llum blava es gairebe negra, perque no hi ha vermell per reflectir.
+    fragColor = vec4(base.rgb * llum, base.a);
+}

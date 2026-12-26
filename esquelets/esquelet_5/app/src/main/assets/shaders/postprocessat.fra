@@ -1,0 +1,80 @@
+#version 300 es
+
+precision mediump float;
+
+in vec2 vTexCoord;
+
+// La imatge de l'escena, dibuixada abans al FBO.
+uniform sampler2D uEscena;
+
+// 0 = imatge neta, 1 = maxima velocitat. Tots els efectes en depenen.
+uniform float uIntensitat;
+
+// Segons des de l'arrencada.
+uniform float uTemps;
+
+// Mida de la pantalla en pixels. Cal per corregir la relacio d'aspecte: les
+// coordenades de textura van de 0 a 1 en tots dos eixos, pero la pantalla no
+// es quadrada.
+uniform vec2 uResolucio;
+
+out vec4 fragColor;
+
+// Factor de l'aberracio. Es multiplica per la distancia al centre, que a la
+// vora val 0.5: amb intensitat 1, a la vora els canals se separen un 1.5% de
+// la pantalla, que ja es molt visible.
+const float ABERRACIO_MAXIMA = 0.03;
+
+// Radis de la vinyeta mesurats en unitats del costat CURT de la pantalla, on
+// 0.5 es la vora mes propera. Amb intensitat 0 la vinyeta gairebe nomes toca
+// les cantonades; amb intensitat 1 es tanca cap al centre.
+const float RADI_REPOS = 0.85;
+const float RADI_VELOCITAT = 0.45;
+const float AMPLADA_DEGRADAT = 0.75;
+
+void main() {
+
+    // TODO (14/14): aberracio cromatica i vinyeta.
+    //
+    //   Tots dos efectes depenen de la distancia al CENTRE de la pantalla.
+    //   Comenca calculant el vector des del centre fins a aquest fragment, en
+    //   coordenades de textura.
+    //
+    //   a) ABERRACIO CROMATICA. Una lent real desvia cada longitud d'ona una
+    //      mica diferent, i a les vores els tres canals no coincideixen.
+    //      Simula-ho llegint cada canal de uEscena en un punt diferent: el
+    //      vermell desplacat cap enfora, el blau cap endins i el verd al seu
+    //      lloc.
+    //
+    //      El desplacament ha de ser zero al centre i creixer cap a les vores
+    //      (com a una lent), i proporcional a uIntensitat. Fes servir
+    //      ABERRACIO_MAXIMA.
+    //
+    //      A les vores mostrejaras una mica fora de [0, 1]. Que passaria si la
+    //      textura del FBO fos GL_REPEAT? (TODO 11)
+    //
+    //   b) VINYETA RADIAL. Enfosqueix segons la distancia al centre: 1.0 a
+    //      dins d'un radi, 0.0 a fora, i una transicio suau entre els dos
+    //      (smoothstep). El radi es tanca amb la intensitat: entre RADI_REPOS
+    //      i RADI_VELOCITAT, amb un degradat d'AMPLADA_DEGRADAT.
+    //
+    //      LA TRAMPA: si mesures la distancia en coordenades de textura, que
+    //      van de 0 a 1 en tots dos eixos, en una pantalla vertical el cercle
+    //      surt una el-lipse alta i estreta. Corregeix-ho amb uResolucio,
+    //      com la relacio d'aspecte del laboratori 1. Les constants estan
+    //      pensades per a distancies mesurades en unitats del costat CURT
+    //      de la pantalla.
+    //
+    //   c) Opcional: un batec molt lleu de la vinyeta amb uTemps quan la
+    //      intensitat es alta.
+    //
+    //   COM HO COMPROVES: a velocitat de creuer la imatge es gairebe neta. Amb
+    //   doble toc (turbo) les vores es tornen fosques i els contorns dels
+    //   objectes de la vora tenen franges vermelles i blaves. La vinyeta ha
+    //   de ser un CERCLE en vertical i en horitzontal. I el HUD ha de quedar
+    //   net, sense aberracio ni vinyeta (per que?).
+    //
+    //   Provisionalment, la imatge tal qual.
+
+    fragColor = texture(uEscena, vTexCoord);
+}

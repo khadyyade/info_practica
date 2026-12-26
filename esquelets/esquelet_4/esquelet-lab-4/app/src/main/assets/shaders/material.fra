@@ -1,0 +1,112 @@
+#version 300 es
+
+precision mediump float;
+
+// Ha de coincidir amb Illuminacio.MAX_LLUMS_PUNTUALS.
+const int MAX_LLUMS_PUNTUALS = 4;
+
+struct LlumPuntual {
+    vec3 posicio;
+    vec3 color;
+    float intensitat;
+    float atenuacioLineal;
+    float atenuacioQuadratica;
+};
+
+in vec2 vTexCoord;
+in vec3 vNormalMon;
+in vec3 vPosicioMon;
+
+uniform sampler2D uMapaColor;
+
+out vec4 fragColor;
+
+// TODO (14/14): fragment shader del material complet.
+//
+//   Parteix del teu textura_llum.fra, que ja fa Blinn-Phong amb la llum
+//   direccional i les puntuals. Hi has d'afegir tres coses.
+//
+// --- (14/14a) LA BASE TANGENT I EL MAPA DE NORMALS ---
+//
+//   Escriu una funcio que retorni la normal real del fragment.
+//
+//   Declara els uniforms uMapaNormals (sampler2D) i uTeMapaNormals (int, mira
+//   Material.java per confirmar els noms). Si no hi ha mapa, retorna la normal
+//   geometrica normalitzada i prou.
+//
+//   Si n'hi ha:
+//
+//   a) Normalitza la normal i la tangent interpolades. La interpolacio entre
+//      vertexs escurca els vectors: deixen de ser unitaris.
+//
+//   b) REORTOGONALITZA la tangent respecte de la normal amb Gram-Schmidt, com
+//      vas fer al TODO 11 pero ara al shader:
+//
+//          T = normalize(T - N * dot(N, T))
+//
+//      Si ja ho vas fer al carregador, per que tornar-hi? Perque alla les vas
+//      ortogonalitzar PER VERTEX, i despres la interpolacio les barreja: entre
+//      dos vertexs, la N interpolada i la T interpolada ja no son
+//      perpendiculars. Es un efecte de la interpolacio lineal, no un error teu.
+//
+//   c) Calcula la BITANGENT amb un producte vectorial: B = cross(N, T).
+//
+//      Per que no es guarda al VBO i s'interpola com les altres dues? Perque
+//      es deduible, i deduir-la costa un producte vectorial mentre que
+//      guardar-la costa tres floats per vertex i tres components de varying.
+//      En una malla de 35.000 vertexs la diferencia no es menor.
+//
+//      (Nota: aixi s'assumeix que la base no esta emmirallada. Amb UV
+//      emmirallades caldria guardar-ne el signe, el que se'n diu "handedness".
+//      Els models d'aquesta practica no hi arriben.)
+//
+//   d) Munta la matriu mat3(T, B, N) i mostreja el mapa de normals.
+//
+//      El mapa guarda cada component com un color de [0,1] i les normals van
+//      de [-1,1]: cal DESFER aquesta codificacio multiplicant per 2 i restant 1.
+//      Si no ho fas, totes les normals apunten cap al mateix costat i el model
+//      queda il-luminat de manera uniforme i rara.
+//
+//   e) Transforma la normal mostrejada amb la matriu i normalitza-la.
+//
+//   COM HO DEPURES: pinta la normal resultant com a color
+//   (normal * 0.5 + 0.5). Sobre el cub hauries de veure els bonys dibuixats
+//   clarament amb colors que canvien dins de cada cara. Si veus una cara d'un
+//   color pla i uniforme, el mapa no s'esta aplicant.
+//
+//   I SI ELS BONYS ES VEUEN COM A FORATS: es la convencio del canal verd. N'hi
+//   ha dues (OpenGL cap amunt, DirectX cap avall) i amb l'equivocada el relleu
+//   s'inverteix. Es arregla negant la component Y de la normal mostrejada: un
+//   caracter. Prova-ho amb la llum venint de dalt, que es quan es veu clar: un
+//   bony ha d'estar il-luminat per la part de SOBRE.
+//
+// --- (14/14b) LA REFLEXIO D'ENTORN ---
+//
+//   Declara uMapaEntorn (samplerCube) i uReflectivitat (float).
+//
+//   Si la reflectivitat es mes gran que zero, calcula la direccio en que rebota
+//   la mirada contra la superficie i mostreja-hi el cubemap:
+//
+//       direccio = reflect(-capALaCamera, normal)
+//
+//   COMPTE AMB EL SIGNE: reflect() espera el vector INCIDENT, es a dir, el que
+//   va DE la camera CAP A la superficie. Tu tens el contrari, el que va cap a
+//   la camera, i per aixo cal negar-lo. Amb el signe equivocat el reflex surt,
+//   pero ensenyant la part del cel contraria.
+//
+//   Suma el resultat al color, escalat per la reflectivitat.
+//
+//   Fixa't que fa servir la normal PERTORBADA pel mapa, no la geometrica. Es
+//   el que fa que una superficie amb bonys sembli metall repicat en lloc d'un
+//   mirall pla: el reflex es trenca seguint el relleu.
+//
+// --- (14/14c) RECORDA ---
+//
+//   El color de la textura es MULTIPLICA per la llum acumulada, i la reflexio
+//   se li SUMA. Conserva l'alfa de la textura de color.
+//
+//   El cos d'aqui baix es PROVISIONAL: nomes mostra la textura. Substitueix-lo.
+
+void main() {
+    fragColor = texture(uMapaColor, vTexCoord);
+}

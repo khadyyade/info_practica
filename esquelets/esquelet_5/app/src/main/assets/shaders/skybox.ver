@@ -1,0 +1,37 @@
+#version 300 es
+
+// Nomes la posicio: les cantonades d'un cub centrat a l'origen
+layout(location = 0) in vec3 aPosition;
+
+// Projeccio multiplicada per la vista SENSE TRANSLACIO. Es la seva propia i no
+// la uVistaProjeccio de la resta d'objectes: un cel infinitament llunya ha de
+// girar amb la camera pero no desplacar-se amb ella.
+uniform mat4 uVistaProjeccioCel;
+
+// Direccio de mostreig del cubemap
+out vec3 vDireccio;
+
+void main() {
+    // La posicio del vertex, en un cub centrat a l'origen, ja ES la direccio
+    // que cal per mostrejar el cubemap. No fan falta coordenades de textura.
+    vDireccio = aPosition;
+
+    vec4 posicio = uVistaProjeccioCel * vec4(aPosition, 1.0);
+
+    // EL TRUC DE LA PROFUNDITAT.
+    //
+    // Posant z = w, la divisio per la perspectiva que fa el maquinari dona
+    // z/w = 1.0 exactament, que es el pla llunya. El cel queda, doncs, a la
+    // profunditat maxima possible.
+    //
+    // Combinat amb glDepthFunc(GL_LEQUAL) i dibuixant el cel DESPRES de
+    // l'escena, els seus fragments nomes passen la prova alla on el buffer de
+    // profunditat encara val 1.0, es a dir, on no s'ha dibuixat res. Tota la
+    // resta es descarta abans d'executar el fragment shader.
+    //
+    // L'alternativa habitual es dibuixar el cel PRIMER amb la prova
+    // desactivada. Funciona igual de be, pero aleshores es pinta la pantalla
+    // sencera i despres l'escena hi pinta a sobre: es malgasta tot aquest
+    // treball de farciment.
+    gl_Position = vec4(posicio.xy, posicio.w, posicio.w);
+}

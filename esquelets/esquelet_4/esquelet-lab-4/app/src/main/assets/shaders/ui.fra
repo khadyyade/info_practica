@@ -1,0 +1,26 @@
+#version 300 es
+
+precision mediump float;
+
+in vec2 vTexCoord;
+
+uniform sampler2D uTextura;
+
+// Color multiplicador: permet tenyir l'element o atenuar-lo sense tocar la
+// textura. Amb (1,1,1,1) la textura es veu tal qual.
+uniform vec4 uTint;
+
+out vec4 fragColor;
+
+void main() {
+    vec4 color = texture(uTextura, vTexCoord) * uTint;
+
+    // Descartem els pixels practicament transparents. Amb la barreja activada
+    // no caldria estrictament, pero aixi aquests fragments no escriuen al
+    // buffer de profunditat ni es barregen inutilment.
+    if (color.a < 0.01) {
+        discard;
+    }
+
+    fragColor = color;
+}

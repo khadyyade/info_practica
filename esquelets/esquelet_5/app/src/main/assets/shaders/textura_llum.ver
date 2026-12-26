@@ -1,0 +1,39 @@
+#version 300 es
+
+// Atribut 0: Posicio del vertex (X, Y, Z), en coordenades LOCALS del model
+layout(location = 0) in vec3 aPosition;
+// Atribut 1: Coordenada de textura (U, V)
+layout(location = 1) in vec2 aTexCoord;
+// Atribut 2: Normal del vertex, en coordenades locals
+layout(location = 2) in vec3 aNormal;
+
+// Col loca aquest objecte dins del mon (escala, rotacio i translacio propies)
+uniform mat4 uModel;
+
+// Producte de projeccio per vista: passa del mon a NDC
+uniform mat4 uVistaProjeccio;
+
+// Transposada de la inversa de uModel. Cal per a les normals: amb escalat no
+// uniforme, multiplicar-les per uModel les deixaria torcades i la llum
+// incidiria com si la forma fos una altra.
+uniform mat4 uMatriuNormal;
+
+out vec2 vTexCoord;
+out vec3 vNormalMon;
+out vec3 vPosicioMon;
+
+void main() {
+    // Posicio en coordenades de MON. El fragment shader la necessita per
+    // calcular la direccio cap a cada llum puntual i cap a la camera.
+    vec4 posicioMon = uModel * vec4(aPosition, 1.0);
+
+    vPosicioMon = posicioMon.xyz;
+
+    // mat3() agafa la submatriu 3x3 de dalt a l'esquerra: una normal es una
+    // direccio, no un punt, i no s'ha de veure afectada per la translacio.
+    vNormalMon = mat3(uMatriuNormal) * aNormal;
+
+    vTexCoord = aTexCoord;
+
+    gl_Position = uVistaProjeccio * posicioMon;
+}

@@ -1,0 +1,56 @@
+#version 300 es
+
+layout(location = 0) in vec3 aPosition;
+layout(location = 1) in vec2 aTexCoord;
+layout(location = 2) in vec3 aNormal;
+layout(location = 3) in vec3 aTangent;
+
+uniform mat4 uModel;
+uniform mat4 uVistaProjeccio;
+uniform mat4 uMatriuNormal;
+
+out vec2 vTexCoord;
+out vec3 vNormalMon;
+out vec3 vPosicioMon;
+
+// TODO (13/14): vertex shader del material.
+//
+//   Parteix del teu textura_llum.ver, que ja calcula la posicio i la normal en
+//   coordenades de mon. Hi has d'afegir UNA sortida mes: la TANGENT en
+//   coordenades de mon. Declara-la i omple-la.
+//
+//   I aqui ve la pregunta que importa de debo:
+//
+//   AMB QUINA MATRIU ES TRANSFORMA CADA COSA?
+//
+//   Tens dues matrius disponibles, uModel i uMatriuNormal, i no son
+//   intercanviables:
+//
+//   - La NORMAL va amb uMatriuNormal (la transposada de la inversa). Ja saps
+//     per que de la practica anterior: ha de continuar sent PERPENDICULAR a la
+//     superficie encara que l'escalat sigui desigual.
+//
+//   - La TANGENT va amb uModel. I el motiu es exactament el contrari: una
+//     tangent es una direccio TANGENT a la superficie, de fet es la direccio
+//     d'una aresta de la malla, i ha de seguir la deformacio de la geometria
+//     com qualsevol aresta. Si l'objecte s'aplana, la tangent s'aplana amb ell.
+//
+//   Pensa-hi un moment, perque es tota la rao per la qual existeixen DUES
+//   matrius en lloc d'una: la perpendicular i la tangent es deformen de manera
+//   oposada, i cada una necessita la seva.
+//
+//   En tots dos casos fes servir mat3(...) per quedar-te la submatriu 3x3: son
+//   direccions, no punts, i la translacio no els ha d'afectar.
+//
+//   El cos d'aqui baix es PROVISIONAL per que el catalog compili: dibuixa el
+//   model amb la seva textura pero sense res mes. Substitueix-lo.
+
+void main() {
+    vTexCoord = aTexCoord;
+
+    vec4 posicioMon = uModel * vec4(aPosition, 1.0);
+    vPosicioMon = posicioMon.xyz;
+    vNormalMon = mat3(uMatriuNormal) * aNormal;
+
+    gl_Position = uVistaProjeccio * posicioMon;
+}

@@ -1,0 +1,25 @@
+#version 300 es
+
+// TODO (10/11b): escriure el fragment shader de textura.
+//
+//   a) Declara la precisio per defecte dels float. Al llenguatge de fragments
+//      no n'hi ha cap per defecte i sense aquesta linia el shader no compila.
+//      mediump n'hi ha prou de sobres per a colors.
+//
+//   b) Declara l'entrada que ve del vertex shader, amb el MATEIX nom i tipus
+//      que hi has posat a la sortida.
+//
+//   c) Declara el sampler de la textura, de tipus sampler2D. El nom ha de
+//      coincidir amb el que busca ObjecteObj amb getUniformLocation().
+//
+//      Un sampler no conte la textura: conte el NUMERO DE LA UNITAT de
+//      mostreig on hi ha enllacada.
+//
+//   d) Declara la sortida de color, un vec4.
+//
+//   e) A main(), mostreja la textura amb la coordenada interpolada i escriu el
+//      resultat a la sortida.
+//
+//      La funcio es texture(sampler, coordenada), que ja retorna un vec4.
+//      A GLSL ES 1.00 es deia texture2D(); a 3.00 es texture(). Si fas servir
+//      el nom antic amb "#version 300 es" no compila.

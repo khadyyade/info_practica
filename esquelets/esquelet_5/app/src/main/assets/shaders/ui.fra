@@ -1,0 +1,63 @@
+#version 300 es
+
+precision mediump float;
+
+in vec2 vTexCoord;
+
+uniform sampler2D uTextura;
+
+// Color multiplicador: permet tenyir l'element o atenuar-lo sense tocar la
+// textura. Amb (1,1,1,1) la textura es veu tal qual.
+uniform vec4 uTint;
+
+// Segons des de l'arrencada. Es el rellotge de totes les animacions del
+// shader: com que el calcula la CPU a partir del temps real, l'animacio va a
+// la mateixa velocitat a 30 que a 120 fotogrames per segon.
+uniform float uTemps;
+
+// Forca de la resplendor, de 0 (apagada) a 1. La controla el renderitzador
+// segons la velocitat.
+uniform float uResplendor;
+
+out vec4 fragColor;
+
+const float PI = 3.14159265;
+
+// Batecs per segon de la resplendor.
+const float FREQUENCIA = 2.5;
+
+// Color que s'afegeix en el punt mes alt del batec: un cian de neo.
+const vec3 COLOR_RESPLENDOR = vec3(0.35, 0.85, 1.0);
+
+void main() {
+    vec4 color = texture(uTextura, vTexCoord) * uTint;
+
+    // Descartem els pixels practicament transparents. Amb la barreja activada
+    // no caldria estrictament, pero aixi aquests fragments no escriuen al
+    // buffer de profunditat ni es barregen inutilment.
+    if (color.a < 0.01) {
+        discard;
+    }
+
+    // TODO (2/14): resplendor que batega amb el temps.
+    //
+    //   a) Calcula un BATEC que oscil-li entre 0 i 1, FREQUENCIA vegades per
+    //      segon, a partir d'uTemps. sin() va de -1 a 1 i el seu argument es
+    //      en radians: una oscil-lacio completa son 2*PI.
+    //
+    //   b) Afegeix COLOR_RESPLENDOR al color, escalat pel batec i per
+    //      uResplendor (que val 0 a velocitat de creuer i 1 amb turbo).
+    //
+    //      Pensa si l'has de SUMAR o MULTIPLICAR. Una resplendor es llum que
+    //      s'afegeix: que passa amb les zones negres de la icona en cada cas?
+    //
+    //   c) Les vores de la icona son semitransparents (antialiasing). Fes que
+    //      hi brilli menys que al cos: hi ha una component de 'color' que et
+    //      diu exactament quant n'hi ha, de cada pixel.
+    //
+    //   COM HO COMPROVES: amb doble toc (turbo), la icona ha de bategar en
+    //   cian dues vegades i mitja per segon. Si batega a una velocitat
+    //   diferent en un altre mobil, el TODO 1 no fa servir el temps real.
+
+    fragColor = color;
+}

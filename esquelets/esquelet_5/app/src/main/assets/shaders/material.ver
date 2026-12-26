@@ -1,0 +1,35 @@
+#version 300 es
+
+layout(location = 0) in vec3 aPosition;
+layout(location = 1) in vec2 aTexCoord;
+layout(location = 2) in vec3 aNormal;
+layout(location = 3) in vec3 aTangent;
+
+uniform mat4 uModel;
+uniform mat4 uVistaProjeccio;
+uniform mat4 uMatriuNormal;
+
+out vec2 vTexCoord;
+out vec3 vNormalMon;
+out vec3 vTangentMon;
+out vec3 vPosicioMon;
+
+void main() {
+    vec4 posicioMon = uModel * vec4(aPosition, 1.0);
+    vPosicioMon = posicioMon.xyz;
+
+    vTexCoord = aTexCoord;
+
+    // La normal es transforma amb la matriu de normals (transposada de la
+    // inversa), perque ha de continuar sent perpendicular a la superficie
+    // encara que l'escalat sigui desigual.
+    vNormalMon = mat3(uMatriuNormal) * aNormal;
+
+    // La tangent, en canvi, es transforma amb uModel: es una direccio TANGENT
+    // a la superficie, i les direccions tangents segueixen la deformacio de la
+    // geometria com qualsevol aresta. Es exactament el contrari del que li
+    // passa a la normal, i es el motiu pel qual calen dues matrius.
+    vTangentMon = mat3(uModel) * aTangent;
+
+    gl_Position = uVistaProjeccio * posicioMon;
+}

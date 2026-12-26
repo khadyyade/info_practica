@@ -1,0 +1,51 @@
+#version 300 es
+
+layout(location = 0) in vec3 aPosition;
+
+out vec3 vDireccio;
+
+// TODO (7/14a): vertex shader del cel.
+//
+//   El cos de main() d'aqui baix es PROVISIONAL, nomes per que el catalog de
+//   shaders compili i puguis treballar les etapes anteriors. Substitueix-lo.
+//
+//   a) Declara el uniform de la matriu propia del cel. El nom l'has de fer
+//      coincidir amb el que busca Skybox.inicialitza(): obre el fitxer i
+//      mira'l. NO es uVistaProjeccio: el cel necessita la vista SENSE
+//      TRANSLACIO, i la classe base ja omple uVistaProjeccio amb la normal.
+//
+//   b) La direccio de mostreig del cubemap es, directament, la POSICIO del
+//      vertex. Es l'avantatge de tenir el cub centrat a l'origen: no calen
+//      coordenades de textura, la geometria ja es la direccio.
+//
+//   c) EL TRUC DE LA PROFUNDITAT, que es el nucli d'aquest TODO.
+//
+//      Calcula la posicio projectada i despres, en assignar gl_Position,
+//      posa-hi la component Z IGUAL A LA W.
+//
+//      Per que? Perque el maquinari divideix per W despres del vertex shader.
+//      Amb z = w, aquesta divisio dona z/w = 1.0 exactament, que es el pla
+//      llunya: la profunditat maxima possible.
+//
+//      Aixo, combinat amb glDepthFunc(GL_LEQUAL) i dibuixant el cel DESPRES de
+//      l'escena (TODO 9), fa que els seus fragments nomes passin la prova alla
+//      on el buffer de profunditat encara val 1.0, es a dir, on no s'ha
+//      dibuixat res. La resta es descarta abans d'executar el fragment shader.
+//
+//      L'alternativa que trobaras a molts tutorials es dibuixar el cel PRIMER
+//      amb la prova desactivada. Funciona igual de be, pero pinta la pantalla
+//      sencera i despres l'escena hi pinta a sobre: es malgasta tot aquell
+//      treball de farciment. Val la pena entendre les dues.
+//
+//   COM HO DEPURES: si no veus el cel, substitueix provisionalment el color
+//   del fragment shader per la direccio pintada com a color
+//   (normalize(vDireccio) * 0.5 + 0.5). Si apareix un degradat de colors
+//   suaus, la geometria i la matriu van be i el problema es al cubemap. Si no
+//   apareix res, el problema es aqui.
+
+void main() {
+    vDireccio = aPosition;
+
+    // PROVISIONAL: substitueix-ho al TODO (7/14a).
+    gl_Position = vec4(aPosition, 1.0);
+}

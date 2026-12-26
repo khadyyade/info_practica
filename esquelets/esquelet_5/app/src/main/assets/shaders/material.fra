@@ -1,0 +1,144 @@
+#version 300 es
+
+precision mediump float;
+
+// Ha de coincidir amb Illuminacio.MAX_LLUMS_PUNTUALS.
+const int MAX_LLUMS_PUNTUALS = 4;
+
+struct LlumPuntual {
+    vec3 posicio;
+    vec3 color;
+    float intensitat;
+    float atenuacioLineal;
+    float atenuacioQuadratica;
+};
+
+in vec2 vTexCoord;
+in vec3 vNormalMon;
+in vec3 vTangentMon;
+in vec3 vPosicioMon;
+
+// --- Material ---
+uniform sampler2D uMapaColor;
+uniform sampler2D uMapaNormals;
+uniform samplerCube uMapaEntorn;
+
+// Enter i no bool: GLSL ES no te una manera portable d'omplir un uniform bool.
+// Una branca sobre un uniform es barata, perque tots els fragments del grup
+// prenen el mateix cami i no hi ha divergencia.
+uniform int uTeMapaNormals;
+
+uniform float uBrillantor;
+uniform float uReflectivitat;
+
+// --- Il luminacio ---
+uniform vec3 uLlumAmbient;
+uniform vec3 uDireccioDireccional;
+uniform vec3 uColorDireccional;
+uniform float uIntensitatDireccional;
+uniform LlumPuntual uLlumsPuntuals[MAX_LLUMS_PUNTUALS];
+uniform int uNombreLlumsPuntuals;
+uniform vec3 uPosicioCamera;
+
+out vec4 fragColor;
+
+/**
+ * Normal real del fragment, pertorbada pel mapa de normals si n'hi ha.
+ *
+ * El mapa guarda les normals en espai TANGENT: un sistema local a la
+ * superficie on Z es la normal geometrica i X i Y segueixen les direccions en
+ * que creixen U i V. Cal construir aquesta base i passar-hi la normal
+ * mostrejada per obtenir-la en coordenades de mon.
+ */
+vec3 calculaNormal() {
+    // Cal renormalitzar: la interpolacio entre vertexs escurca els vectors i
+    // deixarien de ser unitaris.
+    vec3 N = normalize(vNormalMon);
+
+    if (uTeMapaNormals == 0) {
+        return N;
+    }
+
+    vec3 T = normalize(vTangentMon);
+
+    // Reortogonalitzacio de Gram-Schmidt. Les dues direccions s'han interpolat
+    // per separat, de manera que despres de la interpolacio ja no son
+    // exactament perpendiculars encara que ho fossin a cada vertex.
+    T = normalize(T - N * dot(N, T));
+
+    // La bitangent surt del producte vectorial: no cal guardar-la ni
+    // interpolar-la, cosa que estalvia tres components de varying per vertex.
+    vec3 B = cross(N, T);
+
+    mat3 TBN = mat3(T, B, N);
+
+    // El mapa guarda cada component de la normal com un color de [0,1], i les
+    // normals van de [-1,1]: cal desfer aquesta codificacio.
+    vec3 normalTangent = texture(uMapaNormals, vTexCoord).rgb * 2.0 - 1.0;
+
+    return normalize(TBN * normalTangent);
+}
+
+vec3 contribucio(vec3 capALaLlum, vec3 colorLlum, float intensitat,
+                 vec3 normal, vec3 capALaCamera) {
+
+    float difus = max(dot(normal, capALaLlum), 0.0);
+
+    vec3 mig = normalize(capALaLlum + capALaCamera);
+    float especular = pow(max(dot(normal, mig), 0.0), uBrillantor);
+
+    // Sense aixo apareixerien brillantors a la cara fosca: el terme especular
+    // no sap res de l'orientacio de la superficie.
+    especular *= step(0.0001, difus);
+
+    return colorLlum * intensitat * (difus + especular * 0.35);
+}
+
+void main() {
+    vec3 normal = calculaNormal();
+    vec3 capALaCamera = normalize(uPosicioCamera - vPosicioMon);
+
+    vec3 llum = uLlumAmbient;
+
+    llum += contribucio(normalize(-uDireccioDireccional),
+                        uColorDireccional, uIntensitatDireccional,
+                        normal, capALaCamera);
+
+    for (int i = 0; i < MAX_LLUMS_PUNTUALS; i++) {
+        if (i >= uNombreLlumsPuntuals) {
+            break;
+        }
+
+        vec3 capALaLlum = uLlumsPuntuals[i].posicio - vPosicioMon;
+        float distancia = length(capALaLlum);
+        capALaLlum /= max(distancia, 0.0001);
+
+        float atenuacio = 1.0 / (1.0
+                + uLlumsPuntuals[i].atenuacioLineal * distancia
+                + uLlumsPuntuals[i].atenuacioQuadratica * distancia * distancia);
+
+        llum += contribucio(capALaLlum,
+                            uLlumsPuntuals[i].color, uLlumsPuntuals[i].intensitat,
+                            normal, capALaCamera) * atenuacio;
+    }
+
+    vec4 base = texture(uMapaColor, vTexCoord);
+    vec3 color = base.rgb * llum;
+
+    // REFLEXIO D'ENTORN. El vector de vista rebotat contra la normal diu quina
+    // part del cel es veu en aquest punt de la superficie.
+    //
+    // reflect() espera el vector INCIDENT, es a dir, el que va de la camera cap
+    // a la superficie: d'aqui el signe negatiu.
+    //
+    // Com que fa servir la normal pertorbada, el mapa de normals tambe deforma
+    // el reflex. Es el que fa que una superficie amb bonys sembli metall
+    // repicat en lloc d'un mirall pla.
+    if (uReflectivitat > 0.0) {
+        vec3 direccioReflexio = reflect(-capALaCamera, normal);
+        vec3 entorn = texture(uMapaEntorn, direccioReflexio).rgb;
+        color += entorn * uReflectivitat;
+    }
+
+    fragColor = vec4(color, base.a);
+}

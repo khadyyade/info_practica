@@ -1,0 +1,19 @@
+#version 300 es
+
+// Atribut 0: Posicio dins del quad unitat, de (0,0) a (1,1)
+layout(location = 0) in vec3 aPosition;
+// Atribut 1: Coordenada de textura (U, V)
+layout(location = 1) in vec2 aTexCoord;
+
+// Porta el quad unitat a la seva posicio i mida en pixels
+uniform mat4 uModel;
+
+// Projeccio ortografica de la interficie: pixels amb origen a dalt a l'esquerra
+uniform mat4 uVistaProjeccio;
+
+out vec2 vTexCoord;
+
+void main() {
+    vTexCoord = aTexCoord;
+    gl_Position = uVistaProjeccio * uModel * vec4(aPosition, 1.0);
+}

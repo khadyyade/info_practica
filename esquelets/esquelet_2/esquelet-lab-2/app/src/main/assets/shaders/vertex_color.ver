@@ -1,0 +1,47 @@
+#version 300 es
+
+// Atribut 0: Posicio del vertex (X, Y, Z)
+layout(location = 0) in vec3 aPosition;
+// Atribut 1: Color del vertex (R, G, B)
+layout(location = 1) in vec3 aColor;
+
+// Sortida cap al Fragment Shader (s'interpola entre vertexs)
+out vec3 vColor;
+
+// TODO (4/11): fer que aquest shader passi per la camera.
+//
+//   Fins ara aquest shader treballava directament en NDC: les coordenades dels
+//   vertexs eren ja coordenades de pantalla. Ara han de ser coordenades de MON
+//   i han de passar per les matrius.
+//
+//   a) Declara dos uniforms de tipus mat4. Els noms han de coincidir EXACTAMENT
+//      amb els que busca ObjecteGrafic.inicialitza() amb getUniformLocation():
+//      obre el fitxer i mira quins son. Si t'equivoques en una lletra,
+//      getUniformLocation() retorna -1, glUniformMatrix4fv() no fa res, les
+//      matrius es queden a zero i no veuras absolutament res a la pantalla,
+//      sense cap error ni al Logcat.
+//
+//      Un d'ells col-loca aquest objecte dins del mon (la seva escala, rotacio
+//      i translacio propies) i l'altre passa del mon a NDC (vista i projeccio
+//      combinades, que son les mateixes per a tots els objectes).
+//
+//   b) Multiplica'ls per la posicio del vertex a gl_Position.
+//
+//      L'ORDRE ES EL QUE IMPORTA. Pensa pel cami que ha de recorrer un vertex:
+//      surt en coordenades locals del model, ha d'arribar a coordenades de mon,
+//      i d'alla a NDC. Amb matrius, la que s'aplica PRIMER s'escriu a la DRETA.
+//
+//      Si ho fas al revés, compilara i no hi haura cap error; simplement sortira
+//      tot malament. Es un dels casos en que no hi ha cap eina que t'ajudi:
+//      nomes mirar-ho.
+//
+//   Nota: si algun dia vols que aquest shader torni a treballar en NDC cru,
+//   esborra els uniforms i deixa gl_Position = vec4(aPosition, 1.0). El codi
+//   Java no cal tocar-lo gracies al fet que una localitzacio -1 s'ignora sola.
+
+void main() {
+    vColor = aColor;
+
+    // Substitueix aquesta linia quan facis el TODO (4/11).
+    gl_Position = vec4(aPosition, 1.0);
+}

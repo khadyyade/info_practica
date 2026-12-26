@@ -1,0 +1,24 @@
+#version 300 es
+
+// TODO (10/11a): escriure el vertex shader de textura.
+//
+//   Ha de rebre TRES atributs. Les "location" han de coincidir amb les que
+//   configura ObjecteObj.configuraAtributs():
+//     - location 0: la posicio del vertex, vec3
+//     - location 1: la coordenada de textura, vec2
+//     - location 2: la normal, vec3
+//
+//   La normal no la fa servir ningu encara. Declara-la igual: aixi el shader
+//   documenta la disposicio real del VBO, i el dia que afegeixis il-luminacio
+//   ja hi es. Un atribut declarat i no usat no fa cap mal.
+//
+//   Ha de rebre les MATEIXES dues matrius que vertex_color.ver, amb els
+//   mateixos noms.
+//
+//   Ha de treure cap al fragment shader la coordenada de textura, perque
+//   s'interpoli entre els vertexs de cada triangle. Un "out" aqui es
+//   correspon amb un "in" del mateix nom i tipus al fragment shader: si els
+//   noms no quadren, no enllaça el programa (i aixo si que t'ho dira el
+//   glGetProgramInfoLog que vas implementar a la practica anterior).
+//
+//   I ha de calcular gl_Position igual que a vertex_color.ver.
